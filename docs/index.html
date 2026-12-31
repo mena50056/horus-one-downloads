@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>HORUS ONE · إحصائيات الاستخدام</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f8fafc;background:radial-gradient(ellipse at 85% 0%,#183147,transparent 65%),#070e1a;min-height:100vh;font:17px/1.8 Tahoma,Arial,sans-serif}
+main{width:min(100% - 36px,970px);margin:auto;padding:8vh 0}header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+b{color:#ffd582;letter-spacing:4px;font:700 21px Arial;letter-spacing:4px}
+h1{font-size:clamp(26px,5vw,43px);margin:42px 0 22px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:15px}
+article{border:1px solid #314055;background:#0f1b2bec;border-radius:19px;padding:24px}
+output{display:block;color:#ffd582;font:700 52px/1.6 Arial;margin:8px 0}article:first-child output{color:#78e5c1}
+small,p,footer{color:#b8c8da;font-size:15px}button,a{color:#ffdb95}
+button{border:1px solid #786343;background:#101929;border-radius:24px;padding:6px 23px;font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid white}footer{border-top:1px solid #314055;margin-top:32px;padding-top:16px}
+</style>
+<main>
+<header><b dir="ltr">HORUS ONE</b><button id="refresh">تحديث الأرقام</button></header>
+<h1>إحصائيات الاستخدام</h1>
+<section>
+<article>الأجهزة النشطة الآن<output id="online">—</output><small>آخر 5 دقائق</small></article>
+<article>الأجهزة خلال 24 ساعة<output id="daily">—</output><small>كل تثبيت يُحتسب مرة واحدة</small></article>
+<article>تحميلات التطبيق<output id="downloads">—</output><small id="source">ملفات APK على GitHub</small></article>
+</section>
+<p id="status" role="status">جارٍ جلب البيانات…</p>
+<p>النشاط تقديري ويشمل النسخ المشاركة فقط. قد تتأخر الإشارات أثناء البث. تشمل التحميلات التحديثات والتنزيل المتكرر.</p>
+<footer><span id="time"></span><a href="https://github.com/mena50056/horus-one-downloads/releases/latest">أحدث إصدار</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+async function json(url){
+ const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+ if(!r.ok)throw Error(r.status);
+ return r.json()
+}
+async function downloads(){
+ try{
+ let total=0;
+ for(let page=1;;page++){
+ const releases=await json('https://api.github.com/repos/mena50056/horus-one-downloads/releases?per_page=100&page='+page);
+ for(const release of releases)for(const a of release.assets)
+ if(/^HORUS-ONE-(arm64-v8a|armeabi-v7a|x86_64)\.apk$/.test(a.name)) total+=a.download_count;
+ if(releases.length<100)break;
+ }
+ el('downloads').textContent=total.toLocaleString('en-US');
+ el('source').textContent='ملفات APK على GitHub';
+ }catch{el('downloads').textContent='—';el('source').textContent='تعذّر جلب التحميلات من GitHub'}
+}
+async function activity(){
+ let msg='بانتظار أول إشارة من نسخة تدعم العدّاد.';
+ try{
+ const endpoint='';
+ if(!endpoint){el('status').textContent='عدّاد النشاط في انتظار تفعيل الخدمة وإصدار نسخة داعمة.';return}
+ const data=await json(endpoint);
+ if(![data.online,data.daily].every(n=>Number.isSafeInteger(n)&&n>=0)||data.online>data.daily)throw Error();
+ el('online').textContent=data.online.toLocaleString('en-US');
+ el('daily').textContent=data.daily.toLocaleString('en-US');
+ msg='آخر فحص للنشاط '+new Date().toLocaleTimeString('ar-EG');
+ }catch{
+ el('online').textContent=el('daily').textContent='—';
+ msg='بيانات النشاط غير متاحة حالياً.';
+ }
+ el('status').textContent=msg;
+}
+async function refresh(){
+ if(el('refresh').disabled)return;
+ el('refresh').disabled=true;
+ await Promise.all([activity(),downloads()]);
+ el('time').textContent='آخر فحص '+new Date().toLocaleString('ar-EG');
+ el('refresh').disabled=false
+}
+el('refresh').onclick=refresh;
+refresh();
+setInterval(()=>{if(!document.hidden)activity()},60000);
+setInterval(()=>{if(!document.hidden)downloads()},300000);
+</script></html>
