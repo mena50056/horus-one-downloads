@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;color:#f8fafc;background:radial-gradient(ellipse at 85% 0%,#183147,transparent 65%),#070e1a;min-height:100vh;font:17px/1.8 Tahoma,Arial,sans-serif}
 main{width:min(100% - 36px,970px);margin:auto;padding:8vh 0}header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 b{color:#ffd582;letter-spacing:4px;font:700 21px Arial;letter-spacing:4px}
-h1{font-size:clamp(26px,5vw,43px);margin:42px 0 22px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:15px}
+h1{font-size:clamp(26px,5vw,43px);margin:42px 0 22px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:15px}
 article{border:1px solid #314055;background:#0f1b2bec;border-radius:19px;padding:24px}
 output{display:block;color:#ffd582;font:700 52px/1.6 Arial;margin:8px 0}article:first-child output{color:#78e5c1}
 small,p,footer{color:#b8c8da;font-size:15px}button,a{color:#ffdb95}
@@ -20,11 +20,13 @@ button:focus-visible,a:focus-visible{outline:3px solid white}footer{border-top:1
 <h1>إحصائيات الاستخدام</h1>
 <section>
 <article>الأجهزة النشطة الآن<output id="online">—</output><small>آخر 5 دقائق</small></article>
-<article>الأجهزة خلال 24 ساعة<output id="daily">—</output><small>كل تثبيت يُحتسب مرة واحدة</small></article>
+<article>الأجهزة خلال 24 ساعة<output id="daily">—</output><small>كل تثبيت مشارك يُحتسب مرة واحدة</small></article>
 <article>تحميلات التطبيق<output id="downloads">—</output><small id="source">ملفات APK على GitHub</small></article>
+<article>آخر 7 أيام<output id="weekly">—</output><small>تثبيتات نشطة خلال أسبوع</small></article>
+<article>آخر 30 يومًا<output id="monthly">—</output><small>تثبيتات نشطة خلال 30 يومًا</small></article>
 </section>
 <p id="status" role="status">جارٍ جلب البيانات…</p>
-<p>النشاط تقديري ويشمل النسخ المشاركة فقط. قد تتأخر الإشارات أثناء البث. تشمل التحميلات التحديثات والتنزيل المتكرر.</p>
+<p>النشاط تقديري ويشمل النسخ المشاركة فقط. تتوقف الإشارات أثناء البث. تشمل التحميلات التحديثات والتنزيل المتكرر.</p>
 <footer><span id="time"></span><a href="https://github.com/mena50056/horus-one-downloads/releases/latest">أحدث إصدار</a></footer>
 </main>
 <script>
@@ -50,15 +52,17 @@ async function downloads(){
 async function activity(){
  let msg='بانتظار أول إشارة من نسخة تدعم العدّاد.';
  try{
- const endpoint='';
- if(!endpoint){el('status').textContent='عدّاد النشاط في انتظار تفعيل الخدمة وإصدار نسخة داعمة.';return}
- const data=await json(endpoint);
- if(![data.online,data.daily].every(n=>Number.isSafeInteger(n)&&n>=0)||data.online>data.daily)throw Error();
+ const data=await json('https://horus-one-activity.menaaiad109.workers.dev/activity');
+ if(![data.online,data.daily,data.weekly,data.monthly,data.updated].every(n=>Number.isSafeInteger(n)&&n>=0)||data.online>data.daily||data.daily>data.weekly||data.weekly>data.monthly)throw Error();
  el('online').textContent=data.online.toLocaleString('en-US');
  el('daily').textContent=data.daily.toLocaleString('en-US');
- msg='آخر فحص للنشاط '+new Date().toLocaleTimeString('ar-EG');
+ el('weekly').textContent=data.weekly.toLocaleString('en-US');
+ el('monthly').textContent=data.monthly.toLocaleString('en-US');
+ msg='آخر تحديث للنشاط '+new Date(data.updated*1000).toLocaleString('ar-EG');
+ if(data.monthly===0)msg+=' · لم تصل إشارات من نسخ مشاركة خلال الفترة.';
+ 
  }catch{
- el('online').textContent=el('daily').textContent='—';
+ el('online').textContent=el('weekly').textContent=el('monthly').textContent=el('daily').textContent='—';
  msg='بيانات النشاط غير متاحة حالياً.';
  }
  el('status').textContent=msg;
